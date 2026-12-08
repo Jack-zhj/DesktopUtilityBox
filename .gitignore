@@ -1,0 +1,21 @@
+# ---- 构建中间产物 ----
+src/build/
+src/dist/
+__pycache__/
+*.py[cod]
+*.spec
+
+# ---- 第三方工具本体与内置 Java 运行时 ----
+# 按各自原作者许可分发，不入库；放置方法见 README「填充工具目录」
+dist/tools/
+
+# ---- 运行时生成 ----
+dist/state.json
+dist/selftest.log
+dist/error.log
+*.log
+
+# ---- 系统垃圾 ----
+Thumbs.db
+desktop.ini
+.DS_Store

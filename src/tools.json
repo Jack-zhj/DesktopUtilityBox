@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "title": "桌面工具箱",
+  "groups": [
+    "全部",
+    "系统维护",
+    "磁盘文件",
+    "网络诊断",
+    "开发工具"
+  ],
+  "tools": [
+    {
+      "id": "everything",
+      "name": "Everything",
+      "desc": "全盘文件毫秒级搜索",
+      "path": "tools\\everything\\Everything.exe",
+      "group": "磁盘文件",
+      "admin": false,
+      "console": false,
+      "tags": [
+        "搜索",
+        "文件",
+        "search",
+        "find",
+        "everything"
+      ],
+      "tip": "搜索框里按 Ctrl+Enter 可直接交给 Everything 检索"
+    },
+    {
+      "id": "disktree",
+      "name": "DiskTree",
+      "desc": "磁盘空间可视化分析",
+      "path": "tools\\disktree\\disktree.exe",
+      "group": "磁盘文件",
+      "admin": true,
+      "console": false,
+      "tags": [
+        "磁盘",
+        "空间",
+        "占用",
+        "目录",
+        "disk"
+      ],
+      "tip": "需管理员权限（标准用户下会静默退出）；按目录层级展示体积分布"
+    },
+    {
+      "id": "dism",
+      "name": "Dism++",
+      "desc": "系统映像与启动项维护",
+      "path": "tools\\dism\\Dism++x64.exe",
+      "group": "系统维护",
+      "admin": true,
+      "console": false,
+      "tags": [
+        "系统",
+        "映像",
+        "清理",
+        "启动项",
+        "wim",
+        "esd"
+      ],
+      "tip": "已连同 Config 目录一并内置（缺 Config 会启动即退出），需要管理员权限"
+    },
+    {
+      "id": "geek",
+      "name": "Geek Uninstaller",
+      "desc": "彻底卸载并清理残留",
+      "path": "tools\\geek\\geek.exe",
+      "group": "系统维护",
+      "admin": true,
+      "console": false,
+      "tags": [
+        "卸载",
+        "残留",
+        "注册表",
+        "uninstall"
+      ],
+      "tip": "卸载后扫描注册表与目录残留，需要管理员权限"
+    },
+    {
+      "id": "tcpview",
+      "name": "TCPView",
+      "desc": "实时连接与端口监视",
+      "path": "tools\\tcpview\\tcpview64.exe",
+      "group": "网络诊断",
+      "admin": true,
+      "console": false,
+      "tags": [
+        "网络",
+        "端口",
+        "连接",
+        "进程",
+        "tcp",
+        "udp"
+      ],
+      "tip": "已换用 64 位版本；需要管理员权限才能看到全部连接"
+    },
+    {
+      "id": "tcping",
+      "name": "tcping",
+      "desc": "TCP 端口连通与延迟探测",
+      "path": "tools\\tcping\\tcping.exe",
+      "group": "网络诊断",
+      "admin": false,
+      "console": true,
+      "tags": [
+        "网络",
+        "延迟",
+        "探测",
+        "端口",
+        "ping"
+      ],
+      "tip": "启动时填写目标与端口，在独立终端里持续输出"
+    },
+    {
+      "id": "ipcalc",
+      "name": "IP 子网计算",
+      "desc": "掩码 / 网段 / 可用地址",
+      "path": "tools\\ipcalc\\IPSubnetCalc.exe",
+      "group": "网络诊断",
+      "admin": false,
+      "console": false,
+      "tags": [
+        "ip",
+        "子网",
+        "掩码",
+        "网段",
+        "计算",
+        "cidr"
+      ],
+      "tip": "算完网段可以直接丢给 tcping 探测可用性"
+    },
+    {
+      "id": "jsonview",
+      "name": "JSON Viewer",
+      "desc": "JSON 树形格式化查看",
+      "path": "tools\\jsonview\\JsonView.exe",
+      "group": "开发工具",
+      "admin": false,
+      "console": false,
+      "tags": [
+        "json",
+        "格式化",
+        "查看",
+        "开发",
+        "调试"
+      ],
+      "tip": "基于 .NET，双击 json 文件可关联打开"
+    },
+    {
+      "id": "jdgui",
+      "name": "JD-GUI",
+      "desc": "Java 字节码反编译查看",
+      "path": "tools\\jdgui\\jd-gui.exe",
+      "group": "开发工具",
+      "admin": false,
+      "console": false,
+      "env": {
+        "JAVA_HOME": "tools\\jre"
+      },
+      "tags": [
+        "java",
+        "反编译",
+        "class",
+        "jar",
+        "开发"
+      ],
+      "tip": "已内置裁剪版 Java 25 运行时（jlink，约 48MB，位于 tools\\jre，供反编译器共用），无需本机装 Java；内置 jd-core 1.1.3 仅能读 Java 21 及更早字节码"
+    },
+    {
+      "id": "decomp",
+      "name": "反编译器",
+      "desc": "字节码转源码（双引擎）",
+      "path": "tools\\decomp\\vineflower-1.12.0.jar",
+      "group": "开发工具",
+      "admin": false,
+      "console": false,
+      "dialog": "decompile",
+      "icon_glyph": "{}",
+      "env": {
+        "JAVA_HOME": "tools\\jre"
+      },
+      "tags": [
+        "java",
+        "反编译",
+        "decompile",
+        "class",
+        "jar",
+        "vineflower",
+        "cfr",
+        "字节码",
+        "源码"
+      ],
+      "tip": "支持 Java 25 字节码；点开后可拖入 .class/.jar，输出到临时目录并用系统编辑器查看"
+    }
+  ]
+}
