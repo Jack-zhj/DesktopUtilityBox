@@ -194,6 +194,31 @@ def main() -> int:
                       f"{len(got)} 个文件")
 
 
+    print("[13] 工具目录可重定位（tools_root）")
+    import tempfile
+    keep = core.current_root()
+    total = len(win.tools)
+    check("默认根目录下全部可用", core.available_count(win.tools) == total,
+          f"{core.available_count(win.tools)}/{total}")
+    empty = os.path.join(tempfile.gettempdir(), "toolbox-selftest-empty")
+    os.makedirs(empty, exist_ok=True)
+    core.set_root(empty)
+    check("指向空目录时全部失效", core.available_count(win.tools) == 0,
+          f"{core.available_count(win.tools)}/{total}")
+    core.set_root(keep)
+    check("切回后恢复全部可用", core.available_count(win.tools) == total,
+          f"{core.available_count(win.tools)}/{total}")
+    core.set_root(r"Z:////不存在的目录")
+    check("非法目录自动退回 exe 所在目录", core.current_root() == core.APP_DIR,
+          core.current_root())
+    core.set_root(keep)
+    check("失效标记会随根目录刷新",
+          all(c.chip_missing.isVisible() == (not core.available(c.tool))
+              for c in win.cards))
+    st = core.load_state()
+    st.pop("tools_root", None)
+
+
     print()
     if FAILED:
         print("失败项:", FAILED)

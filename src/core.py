@@ -19,6 +19,10 @@ CONFIG_PATH = os.path.join(APP_DIR, "tools.json")
 STATE_PATH = os.path.join(APP_DIR, "state.json")
 SERVER_KEY = "DesktopToolbox.v1"
 
+# 工具路径的解析根：默认跟随 exe，可在界面上指到别处（例如把 tools 目录放在
+# 另一个盘），这样仓库里的 exe 不必再复制一份 120MB 的工具包。
+ROOT = APP_DIR
+
 SW_SHOWNORMAL = 1
 CREATE_NEW_CONSOLE = 0x00000010
 
@@ -64,11 +68,23 @@ def save_state(state: dict) -> None:
 
 # ---------------------------------------------------------------- 路径与权限
 
+def set_root(path: str | None) -> str:
+    """设置工具路径的解析根；传空则回到 exe 所在目录。返回生效后的根。"""
+    global ROOT
+    p = os.path.normpath(path) if path else ""
+    ROOT = p if p and os.path.isdir(p) else APP_DIR
+    return ROOT
+
+
+def current_root() -> str:
+    return ROOT
+
+
 def resolve(tool: dict) -> str:
     path = tool.get("path", "")
     if os.path.isabs(path):
         return path
-    return os.path.normpath(os.path.join(APP_DIR, path))
+    return os.path.normpath(os.path.join(ROOT, path))
 
 
 def available(tool: dict) -> bool:
@@ -107,7 +123,7 @@ def tool_env(tool: dict) -> dict | None:
     for key, value in extra.items():
         p = str(value)
         if not os.path.isabs(p):
-            p = os.path.join(APP_DIR, p)
+            p = os.path.join(ROOT, p)
         env[str(key)] = os.path.normpath(p)
     return env
 
@@ -167,3 +183,17 @@ def relaunch_as_admin() -> bool:
             exe = pythonw
         params = f'"{os.path.join(APP_DIR, "app.py")}" --takeover'
     return _shell_execute("runas", exe, params, APP_DIR)
+
+
+def available_count(tools: list) -> int:
+    return sum(1 for t in tools if available(t))
+
+
+def _init_root() -> None:
+    """启动时恢复上次指定的工具根目录（若仍存在）。"""
+    saved = load_state().get("tools_root")
+    if isinstance(saved, str) and saved and os.path.isdir(saved):
+        set_root(saved)
+
+
+_init_root()

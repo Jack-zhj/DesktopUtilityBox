@@ -21,8 +21,8 @@ from PySide6.QtGui import (QAction, QBrush, QColor, QCursor, QFont, QGuiApplicat
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QFileIconProvider,
                                QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
-                               QListWidget, QListWidgetItem, QMenu, QPushButton,
-                               QScrollArea, QSizeGrip, QVBoxLayout, QWidget)
+                               QListWidget, QListWidgetItem, QMenu, QMessageBox,
+                               QPushButton, QScrollArea, QSizeGrip, QVBoxLayout, QWidget)
 
 import core
 
@@ -116,6 +116,17 @@ QMenu::separator { height: 1px; background: #EEEAE1; margin: 5px 8px; }
 #DlgOK:hover { background: #B6D0FF; border-color: #93B4F2; }
 #DlgCancel { background: #EDF3FF; border: 1px solid #D2E1FB; border-radius: 8px;
              color: #2F5BD0; padding: 7px 18px; }
+#DlgCancel:hover { background: #DFEAFF; border-color: #BBD3FA; }
+
+/* —— QMessageBox 也套上同一套浅色风格，避免露出系统灰底 —— */
+QMessageBox { background: #FFFFFF; }
+QMessageBox QLabel { color: #2A3142; font-size: 13px; }
+QMessageBox QPushButton { min-width: 92px; padding: 7px 16px; border-radius: 8px;
+                          background: #EDF3FF; border: 1px solid #D2E1FB; color: #2F5BD0;
+                          font-size: 13px; }
+QMessageBox QPushButton:hover { background: #DFEAFF; border-color: #BBD3FA; }
+QMessageBox QPushButton:default { background: #C9DCFF; border-color: #A9C4F8; color: #16307A; }
+QMessageBox QPushButton:default:hover { background: #B6D0FF; border-color: #93B4F2; }
 #DlgCancel:hover { background: #DFEAFF; border-color: #BBD3FA; }
 #DlgPath { background: #FBFAF7; border: 1px solid #E6E3DB; border-radius: 8px;
            padding: 6px 10px; color: #4A5266; font-size: 12px; }
@@ -279,6 +290,17 @@ def icon_for(tool: dict, size: int = 44) -> QPixmap:
                 return pm.scaled(size, size, Qt.AspectRatioMode.KeepAspectRatio,
                                  Qt.TransformationMode.SmoothTransformation)
     return letter_pixmap(tool.get("name", "?"), size)
+
+
+def short_path(path: str, keep: int = 46) -> str:
+    """长路径折叠成 “C:\\…\\上两级\\末级”，避免在对话框里从中间折断。"""
+    if len(path) <= keep:
+        return path
+    drive, rest = os.path.splitdrive(path)
+    parts = [p for p in rest.replace("/", os.sep).split(os.sep) if p]
+    if len(parts) < 3:
+        return path
+    return f"{drive}{os.sep}…{os.sep}{os.sep.join(parts[-2:])}"
 
 
 # ---------------------------------------------------------------- 尺寸手柄
@@ -947,6 +969,8 @@ class Toolbox(QWidget):
         self._refresh_filter()
         if not self.tools:
             QTimer.singleShot(600, lambda: self.toast("未找到 tools.json，请与 exe 放在同一目录"))
+        elif core.available_count(self.tools) == 0:
+            QTimer.singleShot(900, self._hint_root)
 
         self._toast_timer = QTimer(self)
         self._toast_timer.setSingleShot(True)
@@ -1137,6 +1161,9 @@ class Toolbox(QWidget):
         else:
             self.toast("提权被取消")
 
+    def _hint_root(self):
+        self.toast("工具目录没找到：点任意卡片，或右键 →「指定工具目录…」", 8000)
+
     def toast(self, text: str, ms: int = 2600):
         lbl = self._toast
         lbl.setText(text)
@@ -1249,7 +1276,7 @@ class Toolbox(QWidget):
         if tool is None:
             return
         if not core.available(tool):
-            self._relink(tool)
+            self._ask_missing(tool)
             return
 
         extra = ""
@@ -1285,6 +1312,7 @@ class Toolbox(QWidget):
         a_copy = menu.addAction("复制完整路径")
         menu.addSeparator()
         a_relink = menu.addAction("指定程序位置…")
+        a_root = menu.addAction("指定工具目录…")
 
         a_dir.setEnabled(os.path.isfile(path))
         a_open.setEnabled(os.path.isfile(path))
@@ -1309,6 +1337,67 @@ class Toolbox(QWidget):
             self.toast("路径已复制")
         elif act == a_relink:
             self._relink(tool)
+        elif act == a_root:
+            self._choose_root()
+
+    def _ask_missing(self, tool: dict):
+        """路径失效时的三条出路：指到工具目录 / 单独定位 / 取消。"""
+        have = core.available_count(self.tools)
+        box = QMessageBox(self)
+        box.setObjectName("DlgRoot")
+        box.setWindowTitle("找不到程序文件")
+        box.setIcon(QMessageBox.Icon.Information)
+        box.setText(f"「{tool.get('name')}」的程序文件不在预期位置。")
+        box.setInformativeText(
+            f"当前工具目录：{short_path(core.current_root())}\n"
+            f"可用工具：{have} / {len(self.tools)}\n\n"
+            "如果这是从仓库或别处拷来的 exe，旁边通常没有 tools 目录——"
+            "点「指定工具目录」指向放着 tools 的那一层文件夹即可，全部工具会一起恢复；"
+            "只想修好这一个工具，就选「单独定位」。"
+        )
+        b_root = box.addButton("指定工具目录…", QMessageBox.ButtonRole.AcceptRole)
+        b_one = box.addButton("单独定位…", QMessageBox.ButtonRole.ActionRole)
+        box.addButton("取消", QMessageBox.ButtonRole.RejectRole)
+        box.exec()
+        clicked = box.clickedButton()
+        if clicked is b_root:
+            self._choose_root()
+        elif clicked is b_one:
+            self._relink(tool)
+
+    def _choose_root(self):
+        start = core.current_root()
+        if not os.path.isdir(start):
+            start = core.APP_DIR
+        path = QFileDialog.getExistingDirectory(
+            self, "选择工具目录（放着 tools 文件夹的那一层）", start)
+        if not path:
+            return
+        old = core.current_root()
+        core.set_root(os.path.normpath(path))
+        have = core.available_count(self.tools)
+        if have < len(self.tools):
+            # 选错层了：例如指到 tools 里面，只认回一部分，退回上一级再试一次
+            parent = os.path.dirname(os.path.normpath(path))
+            core.set_root(os.path.normpath(parent))
+            if core.available_count(self.tools) > have:
+                have = core.available_count(self.tools)
+            else:
+                core.set_root(old)
+                self.toast(f"这个目录里没找到工具（可用 {have}/{len(self.tools)}）")
+                return
+        self.state["tools_root"] = core.current_root()
+        core.save_state(self.state)
+        self._refresh_tool_state()
+        self.toast(f"工具目录已切换到 {os.path.basename(core.current_root()) or core.current_root()}"
+                   f"（{have}/{len(self.tools)} 可用）")
+
+    def _refresh_tool_state(self):
+        """根目录或单个路径变化后，刷新图标与失效标记。"""
+        for card in self.cards:
+            card.chip_missing.setVisible(not core.available(card.tool))
+            card.set_icon(icon_for(card.tool))
+        self._refresh_filter()
 
     def _relink(self, tool: dict):
         start = os.path.dirname(core.resolve(tool)) if core.resolve(tool) else core.APP_DIR
@@ -1317,10 +1406,7 @@ class Toolbox(QWidget):
             return
         tool["path"] = os.path.normpath(path)
         core.save_config(self.cfg)
-        for card in self.cards:
-            if card.tool is tool:
-                card.set_icon(icon_for(tool))
-        self._refresh_filter()
+        self._refresh_tool_state()
         self.toast(f"{tool.get('name')} 已重新定位")
 
     def _poll_procs(self):
